@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Parser + Crypto Compressor</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #eaeaea;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .panel h3 {
+            margin-bottom: 15px;
+            color: #00d4ff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        textarea, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            color: #eaeaea;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            resize: vertical;
+        }
+        textarea { min-height: 200px; }
+        input { margin-bottom: 10px; }
+        .btn {
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            border: none;
+            padding: 12px 24px;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 5px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,212,255,0.3);
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+        .encoded-output {
+            background: rgba(0,212,255,0.1);
+            border: 2px solid #00d4ff;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 20px 0;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 16px;
+            cursor: pointer;
+            position: relative;
+        }
+        .encoded-output:hover::after {
+            content: "Click to copy!";
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #00d4ff;
+            color: #1a1a2e;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        .emoji-output {
+            font-size: 48px;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .emoji-output:hover {
+            transform: scale(1.2);
+        }
+        .info-box {
+            background: rgba(123,44,191,0.2);
+            border-left: 4px solid #7b2cbf;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .info-box h4 {
+            color: #7b2cbf;
+            margin-bottom: 10px;
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 HTML Parser + Crypto Compressor</h1>
+        <p class="subtitle">Parse, minify, compress, encrypt, and share HTML as tiny text or emoji</p>
+
+        <div class="grid">
+            <div class="panel">
+                <h3>📥 Input HTML</h3>
+                <textarea id="inputHtml" placeholder="Paste your HTML here..."><!DOCTYPE html>
+<html>
+<head><title>My Page</title></head>
+<body>
+    <h1>Hello World</h1>
+    <p>This is a test paragraph with some content.</p>
+    <div class="container">
+        <button onclick="alert('clicked!')">Click Me</button>
+    </div>
+</body>
+</html></textarea>
+            </div>
+            <div class="panel">
+                <h3>📤 Output (Decoded)</h3>
+                <textarea id="outputHtml" readonly placeholder="Decoded HTML will appear here..."></textarea>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>🔑 Encryption Key (optional)</h3>
+            <input type="text" id="cryptoKey" placeholder="Enter a password/key for encryption (leave blank for no encryption)" value="mysecret">
+        </div>
+
+        <div class="btn-group">
+            <button class="btn" onclick="processAndEncode()">🔒 Encode & Compress</button>
+            <button class="btn" onclick="decodeAndRestore()">🔓 Decode & Restore</button>
+            <button class="btn" onclick="generateEmojiLink()">😀 Create Emoji Link</button>
+            <button class="btn" onclick="minifyOnly()">✂️ Minify Only</button>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="encoded-output hidden" id="encodedOutput" onclick="copyToClipboard(this.textContent)">
+        </div>
+
+        <div class="emoji-output hidden" id="emojiOutput" onclick="copyToClipboard(this.dataset.encoded)">
+        </div>
+
+        <div class="info-box">
+            <h4>📚 How It Works</h4>
+            <p><strong>1. Minification:</strong> Removes whitespace, comments, and optional quotes to shrink HTML.</p>
+            <p><strong>2. Compression:</strong> Uses LZ-string algorithm (same as used in URLs) to compress text.</p>
+            <p><strong>3. Encryption:</strong> XOR-based chaotic encryption scrambles bytes using your key.</p>
+            <p><strong>4. Encoding:</strong> Converts to Base2048 (emoji-compatible) or URL-safe Base64.</p>
+            <p><strong>5. Emoji Link:</strong> Creates a short link prefix + encoded payload that looks like an emoji!</p>
+        </div>
+
+        <div class="panel">
+            <h3>📋 Paste Encoded Text Here to Decode</h3>
+            <textarea id="decodeInput" placeholder="Paste encoded text here..."></textarea>
+        </div>
+    </div>
+
+    <script>
+        // ==================== LZ-String Compression ====================
+        const LZString = {
+            compress: function(uncompressed) {
+                if (uncompressed == null) return "";
+                let i, value,
+                    context_dictionary = {},
+                    context_dictionaryToCreate = {},
+                    context_c = "",
+                    context_wc = "",
+                    context_w = "",
+                    context_enlargeIn = 2,
+                    context_dictSize = 3,
+                    context_numBits = 2,
+                    context_data = [],
+                    context_data_val = 0,
+                    context_data_position = 0,
+                    ii;
+
+                for (ii = 0; ii < uncompressed.length; ii += 1) {
+                    context_c = uncompressed.charAt(ii);
+                    if (!Object.prototype.hasOwnProperty.call(context_dictionary, context_c)) {
+                        context_dictionary[context_c] = context_dictSize++;
+                        context_dictionaryToCreate[context_c] = true;
+                    }
+                    context_wc = context_w + context_c;
+                    if (Object.prototype.hasOwnProperty.call(context_dictionary, context_wc)) {
+                        context_w = context_wc;
+                    } else {
+                        if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+                            if (context_w.charCodeAt(0) < 256) {
+                                for (i = 0; i < context_numBits; i++) {
+                                    context_data_val = (context_data_val << 1);
+                                    if (context_data_position == 15) {
+                                        context_data_position = 0;
+                                        context_data.push(String.fromCharCode(context_data_val));
+                                        context_data_val = 0;
+                                    } else {
+                                        context_data_position++;
+                                    }
+                                }
+                                value = context_w.charCodeAt(0);
+                                for (i = 0; i < 8; i++) {
+                                    context_data_val = (context_data_val << 1) | (value & 1);
+                                    if (context_data_position == 15) {
+                                        context_data_position = 0;
+                                        context_data.push(String.fromCharCode(context_data_val));
+                                        context_data_val = 0;
+                                    } else {
+                                        context_data_position++;
+                                    }
+                                    value = value >> 1;
+                                }
+                            } else {
+                                value = 1;
+                                for (i = 0; i < context_numBits; i++) {
+                                    context_data_val = (context_data_val << 1) | value;
+                                    if (context_data_position == 15) {
+                                        context_data_position = 0;
+                                        context_data.push(String.fromCharCode(context_data_val));
+                                        context_data_val = 0;
+                                    } else {
+                                        context_data_position++;
+                                    }
+                                    value = 0;
+                                }
+                                value = context_w.charCodeAt(0);
+                                for (i = 0; i < 16; i++) {
+                                    context_data_val = (context_data_val << 1) | (value & 1);
+                                    if (context_data_position == 15) {
+                                        context_data_position = 0;
+                                        context_data.push(String.fromCharCode(context_data_val));
+                                        context_data_val = 0;
+                                    } else {
+                                        context_data_position++;
+                                    }
+                                    value = value >> 1;
+                                }
+                            }
+                            context_enlargeIn--;
+                            if (context_enlargeIn == 0) {
+                                context_enlargeIn = Math.pow(2, context_numBits);
+                                context_numBits++;
+                            }
+                            delete context_dictionaryToCreate[context_w];
+                        } else {
+                            value = context_dictionary[context_w];
+                            for (i = 0; i < context_numBits; i++) {
+                                context_data_val = (context_data_val << 1) | (value & 1);
+                                if (context_data_position == 15) {
+                                    context_data_position = 0;
+                                    context_data.push(String.fromCharCode(context_data_val));
+                                    context_data_val = 0;
+                                } else {
+                                    context_data_position++;
+                                }
+                                value = value >> 1;
+                            }
+                        }
+                        context_enlargeIn--;
+                        if (context_enlargeIn == 0) {
+                            context_enlargeIn = Math.pow(2, context_numBits);
+                            context_numBits++;
+                        }
+                        context_dictionary[context_wc] = context_dictSize++;
+                        context_w = String(context_c);
+                    }
+                }
+                // Output the code for w
+                if (context_w !== "") {
+                    if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+                        if (context_w.charCodeAt(0) < 256) {
+                            for (i = 0; i < context_numBits; i++) {
+                                context_data_val = (context_data_val << 1);
+                                if (context_data_position == 15) {
+                                    context_data_position = 0;
+                                    context_data.push(String.fromCharCode(context_data_val));
+                                    context_data_val = 0;
+                                } else {
+                                    context_data_position++;
+                                }
+                            }
+                            value = context_w.charCodeAt(0);
+                            for (i = 0; i < 8; i++) {
+                                context_data_val = (context_data_val << 1) | (value & 1);
+                                if (context_data_position == 15) {
+                                    context_data_position = 0;
+                                    context_data.push(String.fromCharCode(context_data_val));
+                                    context_data_val = 0;
+                                } else {
+                                    context_data_position++;
+                                }
+                                value = value >> 1;
+                            }
+                        } else {
+                            value = 1;
+                            for (i = 0; i < context_numBits; i++) {
+                                context_data_val = (context_data_val << 1) | value;
+                                if (context_data_position == 15) {
+                                    context_data_position = 0;
+                                    context_data.push(String.fromCharCode(context_data_val));
+                                    context_data_val = 0;
+                                } else {
+                                    context_data_position++;
+                                }
+                                value = 0;
+                            }
+                            value = context_w.charCodeAt(0);
+                            for (i = 0; i < 16; i++) {
+                                context_data_val = (context_data_val << 1) | (value & 1);
+                                if (context_data_position == 15) {
+                                    context_data_position = 0;
+                                    context_data.push(String.fromCharCode(context_data_val));
+                                    context_data_val = 0;
+                                } else {
+                                    context_data_position++;
+                                }
+                                value = value >> 1;
+                            }
+                        }
+                        context_enlargeIn--;
+                        if (context_enlargeIn == 0) {
+                            context_enlargeIn = Math.pow(2, context_numBits);
+                            context_numBits++;
+                        }
+                        delete context_dictionaryToCreate[context_w];
+                    } else {
+                        value = context_dictionary[context_w];
+                        for (i = 0; i < context_numBits; i++) {
+                            context_data_val = (context_data_val << 1) | (value & 1);
+                            if (context_data_position == 15) {
+                                context_data_position = 0;
+                                context_data.push(String.fromCharCode(context_data_val));
+                                context_data_val = 0;
+                            } else {
+                                context_data_position++;
+                            }
+                            value = value >> 1;
+                        }
+                    }
+                    context_enlargeIn--;
+                    if (context_enlargeIn == 0) {
+                        context_enlargeIn = Math.pow(2, context_numBits);
+                        context_numBits++;
+                    }
+                }
+                // Mark the end of the stream
+                value = 2;
+                for (i = 0; i < context_numBits; i++) {
+                    context_data_val = (context_data_val << 1) | (value & 1);
+                    if (context_data_position == 15) {
+                        context_data_position = 0;
+                        context_data.push(String.fromCharCode(context_data_val));
+                        context_data_val = 0;
+                    } else {
+                        context_data_position++;
+                    }
+                    value = value >> 1;
+                }
+                // Flush the last char
+                while (true) {
+                    context_data_val = (context_data_val << 1);
+                    if (context_data_position == 15) {
+                        context_data.push(String.fromCharCode(context_data_val));
+                        break;
+                    } else {
+                        context_data_position++;
+                    }
+                }
+                return context_data.join('');
+            },
+
+            decompress: function(compressed) {
+                if (compressed == null) return "";
+                if (compressed == "") return null;
+                let dictionary = [],
+                    next,
+                    enlargeIn = 4,
+                    dictSize = 4,
+                    numBits = 3,
+                    entry = "",
+                    result = [],
+                    i,
+                    w,
+                    bits, resb, maxpower, power,
+                    c,
+                    data = { val: compressed.charCodeAt(0), position: 32768, index: 1 };
+
+                for (i = 0; i < 3; i += 1) {
+                    dictionary[i] = i;
+                }
+                bits = 0;
+                maxpower = Math.pow(2, 2);
+                power = 1;
+                while (power != maxpower) {
+                    resb = data.val & data.position;
+                    data.position >>= 1;
+                    if (data.position == 0) {
+                        data.position = 32768;
+                        data.val = compressed.charCodeAt(data.index++);
+                    }
+                    bits |= (resb > 0 ? 1 : 0) * power;
+                    power <<= 1;
+                }
+                switch (next = bits) {
+                    case 0:
+                        bits = 0;
+                        maxpower = Math.pow(2, 8);
+                        power = 1;
+                        while (power != maxpower) {
+                            resb = data.val & data.position;
+                            data.position >>= 1;
+                            if (data.position == 0) {
+                                data.position = 32768;
+                                data.val = compressed.charCodeAt(data.index++);
+                            }
+                            bits |= (resb > 0 ? 1 : 0) * power;
+                            power <<= 1;
+                        }
+                        c = String.fromCharCode(bits);
+                        break;
+                    case 1:
+                        bits = 0;
+                        maxpower = Math.pow(2, 16);
+                        power = 1;
+                        while (power != maxpower) {
+                            resb = data.val & data.position;
+                            data.position >>= 1;
+                            if (data.position == 0) {
+                                data.position = 32768;
+                                data.val = compressed.charCodeAt(data.index++);
+                            }
+                            bits |= (resb > 0 ? 1 : 0) * power;
+                            power <<= 1;
+                        }
+                        c = String.fromCharCode(bits);
+                        break;
+                    case 2:
+                        return "";
+                }
+                dictionary[3] = c;
+                w = c;
+                result.push(c);
+                while (true) {
+                    if (data.index > compressed.length) {
+                        return "";
+                    }
+                    bits = 0;
+                    maxpower = Math.pow(2, numBits);
+                    power = 1;
+                    while (power != maxpower) {
+                        resb = data.val & data.position;
+                        data.position >>= 1;
+                        if (data.position == 0) {
+                            data.position = 32768;
+                            data.val = compressed.charCodeAt(data.index++);
+                        }
+                        bits |= (resb > 0 ? 1 : 0) * power;
+                        power <<= 1;
+                    }
+                    switch (c = bits) {
+                        case 0:
+                            bits = 0;
+                            maxpower = Math.pow(2, 8);
+                            power = 1;
+                            while (power != maxpower) {
+                                resb = data.val & data.position;
+                                data.position >>= 1;
+                                if (data.position == 0) {
+                                    data.position = 32768;
+                                    data.val = compressed.charCodeAt(data.index++);
+                                }
+                                bits |= (resb > 0 ? 1 : 0) * power;
+                                power <<= 1;
+                            }
+                            dictionary[dictSize++] = String.fromCharCode(bits);
+                            c = dictSize - 1;
+                            enlargeIn--;
+                            break;
+                        case 1:
+                            bits = 0;
+                            maxpower = Math.pow(2, 16);
+                            power = 1;
+                            while (power != maxpower) {
+                                resb = data.val & data.position;
+                                data.position >>= 1;
+                                if (data.position == 0) {
+                                    data.position = 32768;
+                                    data.val = compressed.charCodeAt(data.index++);
+                                }
+                                bits |= (resb > 0 ? 1 : 0) * power;
+                                power <<= 1;
+                            }
+                            dictionary[dictSize++] = String.fromCharCode(bits);
+                            c = dictSize - 1;
+                            enlargeIn--;
+                            break;
+                        case 2:
+                            return result.join('');
+                    }
+                    if (enlargeIn == 0) {
+                        enlargeIn = Math.pow(2, numBits);
+                        numBits++;
+                    }
+                    if (dictionary[c]) {
+                        entry = dictionary[c];
+                    } else {
+                        if (c === dictSize) {
+                            entry = w + w.charAt(0);
+                        } else {
+                            return null;
+                        }
+                    }
+                    result.push(entry);
+                    dictionary[dictSize++] = w + entry.charAt(0);
+                    enlargeIn--;
+                    w = entry;
+                    if (enlargeIn == 0) {
+                        enlargeIn = Math.pow(2, numBits);
+                        numBits++;
+                    }
+                }
+            },
+
+            compressToUTF16: function(input) {
+                if (input == null) return "";
+                return LZString.compress(input).replace(/\u0000/g, ' ').replace(/(.)/g, function(m) {
+                    return String.fromCharCode(m.charCodeAt(0) + 0xf700);
+                }) + ' ';
+            },
+
+            decompressFromUTF16: function(compressed) {
+                if (compressed == null) return "";
+                if (compressed == "") return null;
+                return LZString.decompress(compressed.replace(/ /g, '\u0000').replace(/(.)/g, function(m) {
+                    return String.fromCharCode(m.charCodeAt(0) - 0xf700);
+                }));
+            }
+        };
+
+        // ==================== HTML Minifier ====================
+        const HTMLMinifier = {
+            minify: function(html) {
+                return html
+                    // Remove HTML comments
+                    .replace(/<!--[\s\S]*?-->/g, '')
+                    // Remove extra whitespace between tags
+                    .replace(/>\s+</g, '><')
+                    // Remove whitespace before closing tags
+                    .replace(/\s+>/g, '>')
+                    // Remove whitespace after opening tags  
+                    .replace(/<\s+/g, '<')
+                    // Collapse multiple spaces into one
+                    .replace(/\s{2,}/g, ' ')
+                    // Remove spaces around = in attributes (carefully)
+                    .replace(/\s*=\s*/g, '=')
+                    // Remove optional attribute quotes where safe
+                    .replace(/="([a-zA-Z0-9_-]+)"/g, '=$1')
+                    // Remove unnecessary closing slashes in void elements (optional)
+                    .replace(/\s*\/>/g, '>')
+                    // Trim leading/trailing whitespace
+                    .trim();
+            }
+        };
+
+        // ==================== XOR Encryption ====================
+        const XOREncryption = {
+            encrypt: function(text, key) {
+                if (!key || key.length === 0) return text;
+                let result = '';
+                for (let i = 0; i < text.length; i++) {
+                    result += String.fromCharCode(
+                        text.charCodeAt(i) ^ key.charCodeAt(i % key.length)
+                    );
+                }
+                return result;
+            },
+            decrypt: function(text, key) {
+                // XOR is symmetric - same function for encrypt/decrypt
+                return this.encrypt(text, key);
+            }
+        };
+
+        // ==================== Base2048 Encoding (Emoji-friendly) ====================
+        const Base2048 = {
+            chars: (function() {
+                // Use a set of emoji and special characters that survive text transmission
+                // Starting from code points that are widely supported
+                const chars = [];
+                // Add various emoji ranges
+                const ranges = [
+                    [0x1F600, 0x1F64F], // Emoticons
+                    [0x1F300, 0x1F5FF], // Misc symbols and pictographs
+                    [0x1F680, 0x1F6FF], // Transport and map
+                    [0x2600, 0x26FF],   // Misc symbols
+                    [0x2700, 0x27BF],   // Dingbats
+                ];
+                for (const [start, end] of ranges) {
+                    for (let i = start; i <= end && chars.length < 2048; i++) {
+                        try {
+                            chars.push(String.fromCodePoint(i));
+                        } catch(e) {}
+                    }
+                }
+                return chars;
+            })(),
+
+            encode: function(bytes) {
+                const chars = this.chars;
+                let result = '';
+                let i = 0;
+                while (i < bytes.length) {
+                    let value = 0;
+                    // Read up to 2 bytes (11 bits for 2048)
+                    for (let j = 0; j < 2 && i < bytes.length; j++) {
+                        value = (value << 8) | (bytes[i++] & 0xFF);
+                    }
+                    result += chars[value % 2048];
+                    if (value >= 2048) {
+                        result += chars[Math.floor(value / 2048) % 2048];
+                    }
+                }
+                return result;
+            },
+
+            decode: function(str) {
+                const chars = this.chars;
+                const charToVal = {};
+                for (let i = 0; i < chars.length; i++) {
+                    charToVal[chars[i]] = i;
+                }
+                const bytes = [];
+                for (let i = 0; i < str.length; i++) {
+                    const val = charToVal[str[i]];
+                    if (val !== undefined) {
+                        bytes.push(val & 0xFF);
+                        bytes.push((val >> 8) & 0xFF);
+                    }
+                }
+                return bytes;
+            }
+        };
+
+        // ==================== String to/from Bytes ====================
+        function stringToBytes(str) {
+            const bytes = [];
+            for (let i = 0; i < str.length; i++) {
+                const code = str.charCodeAt(i);
+                bytes.push(code & 0xFF);
+                bytes.push((code >> 8) & 0xFF);
+            }
+            return bytes;
+        }
+
+        function bytesToString(bytes) {
+            let result = '';
+            for (let i = 0; i < bytes.length; i += 2) {
+                const code = bytes[i] | (bytes[i + 1] << 8);
+                if (code !== 0) {
+                    result += String.fromCharCode(code);
+                }
+            }
+            return result;
+        }
+
+        // ==================== Main Functions ====================
+        function processAndEncode() {
+            const input = document.getElementById('inputHtml').value;
+            const key = document.getElementById('cryptoKey').value;
+            
+            if (!input.trim()) {
+                alert('Please enter HTML to encode');
+                return;
+            }
+
+            // Step 1: Minify
+            const minified = HTMLMinifier.minify(input);
+            
+            // Step 2: Compress
+            const compressed = LZString.compress(minified);
+            
+            // Step 3: Encrypt (if key provided)
+            const encrypted = key ? XOREncryption.encrypt(compressed, key) : compressed;
+            
+            // Step 4: Encode to emoji-friendly format
+            const bytes = stringToBytes(encrypted);
+            const encoded = Base2048.encode(bytes);
+            
+            // Display
+            const output = document.getElementById('encodedOutput');
+            output.textContent = encoded;
+            output.classList.remove('hidden');
+            
+            // Update stats
+            updateStats(input.length, minified.length, compressed.length, encoded.length);
+            
+            // Copy to clipboard
+            copyToClipboard(encoded);
+        }
+
+        function decodeAndRestore() {
+            const encoded = document.getElementById('decodeInput').value.trim();
+            const key = document.getElementById('cryptoKey').value;
+            
+            if (!encoded) {
+                alert('Please paste encoded text to decode');
+                return;
+            }
+
+            try {
+                // Step 1: Decode from Base2048
+                const bytes = Base2048.decode(encoded);
+                const encrypted = bytesToString(bytes);
+                
+                // Step 2: Decrypt (if key provided)
+                const compressed = key ? XOREncryption.decrypt(encrypted, key) : encrypted;
+                
+                // Step 3: Decompress
+                const minified = LZString.decompress(compressed);
+                
+                // Display
+                document.getElementById('outputHtml').value = minified || 'Error: Could not decode. Check your key.';
+            } catch (e) {
+                document.getElementById('outputHtml').value = 'Error: ' + e.message;
+            }
+        }
+
+        function generateEmojiLink() {
+            const input = document.getElementById('inputHtml').value;
+            const key = document.getElementById('cryptoKey').value;
+            
+            if (!input.trim()) {
+                alert('Please enter HTML first');
+                return;
+            }
+
+            // Process as normal
+            const minified = HTMLMinifier.minify(input);
+            const compressed = LZString.compress(minified);
+            const encrypted = key ? XOREncryption.encrypt(compressed, key) : compressed;
+            const bytes = stringToBytes(encrypted);
+            const encoded = Base2048.encode(bytes);
+            
+            // Create "emoji link" - short prefix + truncated payload
+            const prefix = '📦'; // Package emoji as "link"
+            const shortCode = encoded.substring(0, 20) + (encoded.length > 20 ? '...' : '');
+            
+            const emojiOutput = document.getElementById('emojiOutput');
+            emojiOutput.textContent = prefix;
+            emojiOutput.dataset.encoded = encoded;
+            emojiOutput.classList.remove('hidden');
+            emojiOutput.title = `Full code: ${encoded}`;
+            
+            // Also show in text output
+            const output = document.getElementById('encodedOutput');
+            output.innerHTML = `<span style="font-size: 48px;">${prefix}</span><br><small>Click the emoji above to copy full code</small><br><code>${encoded.substring(0, 50)}${encoded.length > 50 ? '...' : ''}</code>`;
+            output.classList.remove('hidden');
+            
+            updateStats(input.length, minified.length, compressed.length, encoded.length);
+        }
+
+        function minifyOnly() {
+            const input = document.getElementById('inputHtml').value;
+            const minified = HTMLMinifier.minify(input);
+            document.getElementById('outputHtml').value = minified;
+            
+            const reduction = ((input.length - minified.length) / input.length * 100).toFixed(1);
+            
+            document.getElementById('stats').innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${input.length}</div>
+                    <div class="stat-label">Original Size</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${minified.length}</div>
+                    <div class="stat-label">Minified Size</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${reduction}%</div>
+                    <div class="stat-label">Reduction</div>
+                </div>
+            `;
+        }
+
+        function updateStats(original, minified, compressed, encoded) {
+            document.getElementById('stats').innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${original}</div>
+                    <div class="stat-label">Original (bytes)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${minified}</div>
+                    <div class="stat-label">Minified (bytes)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${compressed}</div>
+                    <div class="stat-label">Compressed</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${encoded}</div>
+                    <div class="stat-label">Final Output</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${(encoded / original * 100).toFixed(1)}%</div>
+                    <div class="stat-label">Of Original Size</div>
+                </div>
+            `;
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                // Visual feedback
+                const btn = document.activeElement;
+                const original = btn.textContent;
+                if (btn.classList && btn.classList.contains('btn')) {
+                    btn.textContent = '✅ Copied!';
+                    setTimeout(() => btn.textContent = original, 1500);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
