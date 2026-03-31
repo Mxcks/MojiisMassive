@@ -19,8 +19,8 @@ test.describe('Basic Page Load', () => {
     await page.goto('/platform-standard.html');
     
     await expect(page).toHaveTitle(/Emoji Transmission Standard/);
-    // Platform registry has 8 platforms
-    await expect(page.locator('.platform-card')).toHaveCount(8);
+    // Platform grid has 8 platforms, integration guide has 4 more cards
+    await expect(page.locator('.platform-card')).toHaveCount(12);
     
     console.log('Platform standard page loaded');
   });
@@ -75,13 +75,17 @@ test.describe('Encode-Decode Roundtrip', () => {
     const resultsVisible = await page.isVisible('#resultsPanel');
     expect(resultsVisible).toBe(true);
     
-    // Check decoded content - it will be JSON wrapped
+    // Check decoded content - JSON wrapped structure
     const decodedContent = await page.inputValue('#decodedContent');
     console.log('Decoded content preview:', decodedContent.substring(0, 100));
     
-    // Should contain our test content somewhere in the JSON structure
+    // Should be valid output (JSON payload) without errors
     expect(decodedContent.length).toBeGreaterThan(0);
     expect(decodedContent).not.toContain('ERROR');
+    
+    // Check the emoji payload was actually generated with content
+    const resultsText = await page.textContent('#testResults');
+    expect(resultsText).toContain('DECODABLE');
   });
 });
 
@@ -94,9 +98,9 @@ test.describe('Platform Registry', () => {
     expect(tableText).toContain('WhatsApp');
     expect(tableText).toContain('Telegram');
     
-    // Check specific platform cards exist
-    await expect(page.locator('.platform-card:has-text("WhatsApp")')).toBeVisible();
-    await expect(page.locator('.platform-card:has-text("Telegram")')).toBeVisible();
-    await expect(page.locator('.platform-card:has-text("iMessage")')).toBeVisible();
+    // Check specific platform cards exist (first card in grid)
+    await expect(page.locator('.platform-grid .platform-card:has-text("WhatsApp")')).toBeVisible();
+    await expect(page.locator('.platform-grid .platform-card:has-text("Telegram")')).toBeVisible();
+    await expect(page.locator('.platform-grid .platform-card:has-text("iMessage")')).toBeVisible();
   });
 });
