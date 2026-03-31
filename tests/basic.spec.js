@@ -98,9 +98,9 @@ test.describe('Platform Registry', () => {
     expect(tableText).toContain('WhatsApp');
     expect(tableText).toContain('Telegram');
     
-    // Check specific platform cards exist (first card in grid)
-    await expect(page.locator('.platform-grid .platform-card:has-text("WhatsApp")')).toBeVisible();
-    await expect(page.locator('.platform-grid .platform-card:has-text("Telegram")')).toBeVisible();
-    await expect(page.locator('.platform-grid .platform-card:has-text("iMessage")')).toBeVisible();
+    // Check specific platform cards exist (use onclick attribute to distinguish from guide cards)
+    await expect(page.locator('.platform-card[onclick*="whatsapp"]')).toBeVisible();
+    await expect(page.locator('.platform-card[onclick*="telegram"]')).toBeVisible();
+    await expect(page.locator('.platform-card[onclick*="imessage"]')).toBeVisible();
   });
 });
