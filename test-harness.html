@@ -228,7 +228,11 @@
         <!-- STEP 3: VERIFY RECEPTION -->
         <div class="panel">
             <h3>Step 3: Verify Received Payload</h3>
-            <textarea id="receivedPayload" placeholder="Paste the emoji exactly as received from the messaging platform..."></textarea>
+            <div style="margin-bottom: 15px;">
+                <small style="color: #888;">💡 <strong>For phone testing:</strong> Paste the ORIGINAL emoji (what you sent) in the first box, and the RECEIVED emoji (what came back) in the second box</small>
+            </div>
+            <textarea id="originalPayloadInput" placeholder="(Optional) Paste the ORIGINAL emoji payload that you sent - this enables comparison..."></textarea>
+            <textarea id="receivedPayload" placeholder="Paste the RECEIVED emoji exactly as it arrived from the messaging platform..."></textarea>
             <button class="btn" onclick="verifyTransmission()">🔍 Verify & Decode</button>
         </div>
 
@@ -475,19 +479,23 @@
 
         function verifyTransmission() {
             const received = document.getElementById('receivedPayload').value.trim();
+            const originalInput = document.getElementById('originalPayloadInput').value.trim();
             
             if (!received) {
                 alert('Please paste the received payload');
                 return;
             }
             
-            if (!currentOriginalPayload) {
-                alert('Generate a test payload first (Step 1)');
+            // Use pasted original if available, otherwise fall back to current session
+            const originalToCompare = originalInput || currentOriginalPayload;
+            
+            if (!originalToCompare) {
+                alert('Please paste the ORIGINAL payload (what you sent) in the first box, or generate a new test payload on this device');
                 return;
             }
             
             // Analyze both payloads
-            const originalAnalysis = SteganoEmoji.analyze(currentOriginalPayload);
+            const originalAnalysis = SteganoEmoji.analyze(originalToCompare);
             const receivedAnalysis = SteganoEmoji.analyze(received);
             
             // Attempt decode
