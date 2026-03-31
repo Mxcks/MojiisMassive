@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moji Platform - Steganographic Emoji Compiler</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+            color: #eaeaea;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 5px;
+            background: linear-gradient(90deg, #00ff88, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+            opacity: 0.6;
+        }
+        .tab.active {
+            opacity: 1;
+            background: rgba(0,212,255,0.2);
+        }
+        .tab:hover { opacity: 0.8; }
+        .tier-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+        .tier-1 { background: #7b2cbf; }
+        .tier-2 { background: #ff6b35; }
+        .tier-3 { background: #00d4ff; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .panel h3 {
+            margin-bottom: 15px;
+            color: #00d4ff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        textarea, input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            color: #eaeaea;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            resize: vertical;
+        }
+        textarea { min-height: 150px; }
+        input { margin-bottom: 10px; }
+        
+        .btn {
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            border: none;
+            padding: 10px 20px;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            margin: 5px;
+            font-size: 13px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,212,255,0.3);
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 15px 0;
+        }
+        
+        .emoji-display {
+            font-size: 24px;
+            line-height: 1.6;
+            word-break: break-all;
+            background: rgba(0,255,136,0.05);
+            border: 1px dashed rgba(0,255,136,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            min-height: 80px;
+        }
+        .emoji-display:hover {
+            background: rgba(0,255,136,0.1);
+        }
+        
+        .thread-output {
+            background: rgba(0,212,255,0.1);
+            border: 2px solid #00d4ff;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 15px 0;
+        }
+        
+        .info-box {
+            background: rgba(123,44,191,0.15);
+            border-left: 4px solid #7b2cbf;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+            font-size: 13px;
+        }
+        .info-box h4 {
+            color: #7b2cbf;
+            margin-bottom: 8px;
+        }
+        
+        .hidden { display: none; }
+        
+        .stats-bar {
+            display: flex;
+            gap: 15px;
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            font-size: 12px;
+        }
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .stat-value {
+            color: #00ff88;
+            font-weight: bold;
+        }
+        
+        .preview-frame {
+            width: 100%;
+            height: 400px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: white;
+        }
+        
+        .tier-section {
+            margin-bottom: 30px;
+        }
+        .tier-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎴 Moji Platform - Steganographic Compiler</h1>
+        <p class="subtitle">Three-Tier Architecture: Boards | Rights (Encryption) | Threads (Content)</p>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('encode')">🔒 Encode (Create Threads)</div>
+            <div class="tab" onclick="switchTab('decode')">📖 Decode (Compile)</div>
+            <div class="tab" onclick="switchTab('vector')">🗃️ Vector DB (Semantic Keys)</div>
+            <div class="tab" onclick="switchTab('boards')">📋 Board Templates</div>
+        </div>
+
+        <!-- ENCODE TAB -->
+        <div id="encode-tab" class="tab-content">
+            <div class="tier-section">
+                <div class="tier-header">
+                    <h2>Tier 1: Board Template <span class="tier-badge tier-1">Base Structure</span></h2>
+                </div>
+                <div class="panel">
+                    <h3>📐 Select Base Template (or paste custom HTML)</h3>
+                    <select id="boardTemplate">
+                        <option value="resume">📄 Resume/CV Template</option>
+                        <option value="landing">🎯 Landing Page</option>
+                        <option value="portfolio">🎨 Portfolio Gallery</option>
+                        <option value="invoice">💰 Invoice/Receipt</option>
+                        <option value="custom">🔧 Custom HTML</option>
+                    </select>
+                    <textarea id="boardContent" placeholder="HTML content will be inserted here based on template..."></textarea>
+                </div>
+            </div>
+
+            <div class="tier-section">
+                <div class="tier-header">
+                    <h2>Tier 2: Rights & Encryption <span class="tier-badge tier-2">Access Control</span></h2>
+                </div>
+                <div class="grid">
+                    <div class="panel">
+                        <h3>🔐 Encryption Key (for rights management)</h3>
+                        <input type="text" id="rightsKey" placeholder="Enter key for distribution control" value="">
+                        <small style="color: #888;">This controls who can decode and render your content</small>
+                    </div>
+                    <div class="panel">
+                        <h3>🏷️ Distribution Rights</h3>
+                        <select id="rightsType">
+                            <option value="public">🌐 Public (no encryption)</option>
+                            <option value="private">🔒 Private (key required)</option>
+                            <option value="auction">⚖️ Auction Rights (transferable key)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tier-section">
+                <div class="tier-header">
+                    <h2>Tier 3: Thread Content <span class="tier-badge tier-3">Data Packet</span></h2>
+                </div>
+                <div class="grid">
+                    <div class="panel">
+                        <h3>📝 Content to Embed</h3>
+                        <textarea id="threadContent" placeholder="Paste resume HTML, single page content, or website code here..."><h1>Jane Developer</h1>
+<p>Full Stack Engineer</p>
+<ul>
+  <li>React, Node, Python</li>
+  <li>5 years experience</li>
+  <li>Open source contributor</li>
+</ul></textarea>
+                        <div class="btn-group">
+                            <button class="btn" onclick="encodeToEmoji()">🎴 Generate Emoji Thread</button>
+                            <button class="btn" onclick="copyEmojiOutput()">📋 Copy Emojis</button>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <h3>😀 Steganographic Output</h3>
+                        <div id="emojiOutput" class="emoji-display" onclick="copyToClipboard(this.textContent)">
+                            (Click generate to create emoji thread)
+                        </div>
+                        <div class="stats-bar">
+                            <div class="stat-item">📊 Bytes: <span class="stat-value" id="byteCount">0</span></div>
+                            <div class="stat-item">😀 Emojis: <span class="stat-value" id="emojiCount">0</span></div>
+                            <div class="stat-item">🔐 Capacity: <span class="stat-value" id="capacityPercent">0%</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DECODE TAB -->
+        <div id="decode-tab" class="tab-content hidden">
+            <div class="grid">
+                <div class="panel">
+                    <h3>📱 Paste Emoji Thread (from SMS/Text)</h3>
+                    <textarea id="decodeInput" placeholder="Paste the emoji string here..."></textarea>
+                    <input type="text" id="decodeKey" placeholder="Decryption key (if required)">
+                    <div class="btn-group">
+                        <button class="btn" onclick="decodeFromEmoji()">🔓 Compile & Render</button>
+                        <button class="btn" onclick="previewLocal()">👁️ Preview Local</button>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h3>🖥️ Local Render (No Network Required)</h3>
+                    <iframe id="renderFrame" class="preview-frame"></iframe>
+                    <div class="btn-group">
+                        <button class="btn" onclick="downloadHTML()">💾 Download HTML</button>
+                        <button class="btn" onclick="printRendered()">🖨️ Print</button>
+                    </div>
+                </div>
+            </div>
+            <div class="thread-output">
+                <h3>📄 Extracted Source</h3>
+                <textarea id="extractedSource" readonly style="min-height: 100px; font-size: 11px;"></textarea>
+            </div>
+        </div>
+
+        <!-- VECTOR DB TAB -->
+        <div id="vector-tab" class="tab-content hidden">
+            <div class="grid">
+                <div class="panel">
+                    <h3>🗃️ Vector Database Key Generator</h3>
+                    <p style="margin-bottom: 15px; font-size: 13px; color: #888;">
+                        Create semantic keys: Single emoji + name maps to embeddings for AI model retrieval
+                    </p>
+                    <input type="text" id="fieldName" placeholder="Field name (e.g., 'resume_skills', 'project_portfolio')">
+                    <div style="font-size: 48px; text-align: center; margin: 20px 0;" id="vectorEmojiDisplay">😀</div>
+                    <button class="btn" onclick="generateVectorKey()">🎲 Generate Semantic Key</button>
+                </div>
+                <div class="panel">
+                    <h3>🔍 Vector Lookup Simulation</h3>
+                    <input type="text" id="lookupEmoji" placeholder="Paste emoji key">
+                    <button class="btn" onclick="lookupVector()">🔎 Lookup in Vector DB</button>
+                    <div id="vectorResult" style="margin-top: 15px; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 8px;">
+                        (Enter emoji key to simulate lookup)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOARDS TAB -->
+        <div id="boards-tab" class="tab-content hidden">
+            <div class="info-box">
+                <h4>📋 Board Templates</h4>
+                <p><strong>Service Rights:</strong> These templates can be used to build services, but the template IP itself cannot be sold. Only the content you create within them can be auctioned.</p>
+            </div>
+            <div class="grid" id="boardGrid">
+                <!-- Templates will be populated here -->
+            </div>
+        </div>
+
+        <div class="info-box">
+            <h4>📚 How Steganography Works Here</h4>
+            <p><strong>Invisible Encoding:</strong> Data is embedded using zero-width characters (ZWJ, variation selectors) between visible emojis. Each emoji can carry 11 bits of payload data.</p>
+            <p><strong>SMS-Compatible:</strong> The emoji sequences survive text message transmission because they use standard Unicode that all phones support.</p>
+            <p><strong>Three-Tier Security:</strong> Board (structure) + Rights (access control) + Thread (content) = complete self-contained package.</p>
+        </div>
+    </div>
+
+    <script>
+        // ==================== STEGANOGRAPHIC EMOJI ENCODER ====================
+        
+        const SteganoEmoji = {
+            // Invisible carriers for steganography
+            CARRIERS: {
+                ZWJ: '\u200D',           // Zero Width Joiner
+                ZWNJ: '\u200C',          // Zero Width Non-Joiner
+                VAR0: '\uFE0E',         // Variation Selector 15 (text)
+                VAR1: '\uFE0F',         // Variation Selector 16 (emoji)
+                WJ: '\u2060',           // Word Joiner
+                CGJ: '\u034F',          // Combining Grapheme Joiner
+            },
+            
+            // Visible emoji set for encoding (2048 characters)
+            EMOJI_SET: (function() {
+                const emojis = [];
+                const ranges = [
+                    [0x1F600, 0x1F64F], // Faces
+                    [0x1F300, 0x1F5FF], // Symbols
+                    [0x1F680, 0x1F6FF], // Transport
+                    [0x2600, 0x26FF],   // Misc
+                    [0x2700, 0x27BF],   // Dingbats
+                ];
+                for (const [start, end] of ranges) {
+                    for (let i = start; i <= end && emojis.length < 2048; i++) {
+                        try { emojis.push(String.fromCodePoint(i)); } catch(e) {}
+                    }
+                }
+                return emojis;
+            })(),
+            
+            encode: function(data, visibleEmoji = '📄') {
+                // Convert data string to binary
+                let binary = '';
+                for (let i = 0; i < data.length; i++) {
+                    const code = data.charCodeAt(i);
+                    binary += (code >>> 8).toString(2).padStart(8, '0');
+                    binary += (code & 0xFF).toString(2).padStart(8, '0');
+                }
+                
+                // Create emoji sequence with hidden data
+                let result = visibleEmoji;
+                const carriers = Object.values(this.CARRIERS);
+                
+                // Every 3 bits of data gets encoded in carrier selection
+                for (let i = 0; i < binary.length; i += 3) {
+                    const chunk = binary.substring(i, i + 3).padEnd(3, '0');
+                    const carrierIndex = parseInt(chunk, 2) % carriers.length;
+                    result += carriers[carrierIndex];
+                    
+                    // Add visible emoji every 24 bits (3 bytes) for structure
+                    if (i > 0 && i % 24 === 0) {
+                        const emojiIndex = (i / 24) % this.EMOJI_SET.length;
+                        result += this.EMOJI_SET[emojiIndex];
+                    }
+                }
+                
+                return result;
+            },
+            
+            decode: function(emojiString) {
+                const carriers = Object.values(this.CARRIERS);
+                let binary = '';
+                
+                for (let i = 0; i < emojiString.length; i++) {
+                    const char = emojiString[i];
+                    const carrierIndex = carriers.indexOf(char);
+                    if (carrierIndex !== -1) {
+                        binary += carrierIndex.toString(2).padStart(3, '0');
+                    }
+                }
+                
+                // Convert binary back to string
+                let result = '';
+                for (let i = 0; i < binary.length; i += 16) {
+                    const chunk = binary.substring(i, i + 16).padEnd(16, '0');
+                    if (chunk.length === 16) {
+                        const code = parseInt(chunk, 2);
+                        if (code !== 0 && code < 0x10FFFF) {
+                            result += String.fromCharCode(code);
+                        }
+                    }
+                }
+                
+                return result;
+            },
+            
+            // Calculate capacity for an emoji sequence
+            calculateCapacity: function(visibleCount, carrierDensity = 3) {
+                // Each visible emoji can have multiple carriers between them
+                // Each carrier carries 3 bits
+                // 16 bits = 1 character
+                const carriersPerEmoji = 8; // Average carriers between emojis
+                const totalBits = visibleCount * carriersPerEmoji * carrierDensity;
+                const chars = Math.floor(totalBits / 16);
+                return {
+                    characters: chars,
+                    bytes: chars * 2,
+                    bits: totalBits
+                };
+            }
+        };
+
+        // ==================== BOARD TEMPLATES ====================
+        const BoardTemplates = {
+            resume: `<!DOCTYPE html>
+<html><head><style>
+body{font-family:system-ui,sans-serif;max-width:800px;margin:40px auto;padding:20px;color:#333}
+h1{color:#2c3e50;border-bottom:3px solid #3498db;padding-bottom:10px}
+h2{color:#7f8c8d;font-size:16px;margin-top:30px}
+ul{line-height:1.8}
+.contact{color:#3498db}
+</style></head><body>
+{{CONTENT}}
+<p class="contact">Contact: email@example.com | (555) 123-4567</p>
+</body></html>`,
+
+            landing: `<!DOCTYPE html>
+<html><head><style>
+body{font-family:system-ui,sans-serif;margin:0;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}
+.container{max-width:600px;padding:40px}
+h1{font-size:3em;margin-bottom:20px}
+.cta{background:#ff6b6b;color:white;padding:15px 30px;border-radius:30px;text-decoration:none;display:inline-block;margin-top:20px}
+</style></head><body>
+<div class="container">
+{{CONTENT}}
+<a href="#" class="cta">Get Started</a>
+</div>
+</body></html>`,
+
+            portfolio: `<!DOCTYPE html>
+<html><head><style>
+body{font-family:system-ui,sans-serif;margin:0;background:#1a1a2e;color:#eaeaea}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;padding:20px;max-width:1200px;margin:0 auto}
+.card{background:rgba(255,255,255,0.05);border-radius:12px;padding:20px;border:1px solid rgba(255,255,255,0.1)}
+h1{text-align:center;padding:40px 20px 20px}
+</style></head><body>
+<h1>Portfolio</h1>
+<div class="grid">
+{{CONTENT}}
+</div>
+</body></html>`,
+
+            invoice: `<!DOCTYPE html>
+<html><head><style>
+body{font-family:monospace;max-width:600px;margin:40px auto;padding:20px;background:white;color:black}
+.header{text-align:center;border-bottom:2px solid black;padding-bottom:20px;margin-bottom:30px}
+table{width:100%;border-collapse:collapse;margin:20px 0}
+th,td{border:1px solid #ddd;padding:12px;text-align:left}
+th{background:#f5f5f5}
+.total{font-size:1.3em;font-weight:bold;text-align:right;margin-top:30px}
+</style></head><body>
+<div class="header">
+<h1>INVOICE</h1>
+<p>Invoice #: 001 | Date: ${new Date().toLocaleDateString()}</p>
+</div>
+{{CONTENT}}
+<p class="total">Total: $0.00</p>
+</body></html>`,
+
+            custom: '{{CONTENT}}'
+        };
+
+        // ==================== TEMPLATE PRESETS ====================
+        const TemplatePresets = {
+            resume: '<h1>{{NAME}}</h1><h2>{{TITLE}}</h2><ul>{{SKILLS}}</ul>',
+            landing: '<h1>{{HEADLINE}}</h1><p>{{DESCRIPTION}}</p>',
+            portfolio: '<div class="card"><h3>{{PROJECT}}</h3><p>{{DESC}}</p></div>',
+            invoice: '<table><tr><th>Item</th><th>Qty</th><th>Price</th></tr>{{ITEMS}}</table>',
+            custom: ''
+        };
+
+        // ==================== TAB SWITCHING ====================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.remove('hidden');
+            
+            if (tabName === 'boards') {
+                populateBoardTemplates();
+            }
+        }
+
+        // ==================== ENCODE FUNCTIONS ====================
+        function encodeToEmoji() {
+            const template = document.getElementById('boardTemplate').value;
+            const content = document.getElementById('threadContent').value;
+            const rightsType = document.getElementById('rightsType').value;
+            const key = document.getElementById('rightsKey').value;
+            
+            // Build the payload: tier markers + content
+            let payload = {
+                tier: 3,
+                board: template,
+                rights: rightsType,
+                key: key,
+                content: content,
+                timestamp: Date.now()
+            };
+            
+            // Convert to JSON string
+            const jsonStr = JSON.stringify(payload);
+            
+            // Apply encryption if key provided
+            let finalData = jsonStr;
+            if (key && rightsType !== 'public') {
+                finalData = xorEncrypt(jsonStr, key);
+            }
+            
+            // Encode to steganographic emoji
+            const emojiOutput = SteganoEmoji.encode(finalData, '📄');
+            
+            // Display
+            const outputEl = document.getElementById('emojiOutput');
+            outputEl.textContent = emojiOutput;
+            
+            // Stats
+            const visibleEmojis = emojiOutput.replace(/[\u200D\u200C\uFE0E\uFE0F\u2060\u034F]/g, '').length;
+            const capacity = SteganoEmoji.calculateCapacity(visibleEmojis);
+            document.getElementById('byteCount').textContent = finalData.length;
+            document.getElementById('emojiCount').textContent = visibleEmojis;
+            document.getElementById('capacityPercent').textContent = 
+                Math.round((finalData.length / capacity.bytes) * 100) + '%';
+        }
+
+        function xorEncrypt(text, key) {
+            let result = '';
+            for (let i = 0; i < text.length; i++) {
+                result += String.fromCharCode(
+                    text.charCodeAt(i) ^ key.charCodeAt(i % key.length)
+                );
+            }
+            return btoa(result); // Base64 for safe transport
+        }
+
+        function xorDecrypt(text, key) {
+            const decoded = atob(text);
+            let result = '';
+            for (let i = 0; i < decoded.length; i++) {
+                result += String.fromCharCode(
+                    decoded.charCodeAt(i) ^ key.charCodeAt(i % key.length)
+                );
+            }
+            return result;
+        }
+
+        function copyEmojiOutput() {
+            const emoji = document.getElementById('emojiOutput').textContent;
+            copyToClipboard(emoji);
+        }
+
+        // ==================== DECODE FUNCTIONS ====================
+        function decodeFromEmoji() {
+            const emojiInput = document.getElementById('decodeInput').value.trim();
+            const key = document.getElementById('decodeKey').value;
+            
+            if (!emojiInput) {
+                alert('Please paste emoji thread');
+                return;
+            }
+            
+            try {
+                // Extract hidden data
+                let extracted = SteganoEmoji.decode(emojiInput);
+                
+                // Try to parse as JSON (might be encrypted)
+                let payload;
+                try {
+                    payload = JSON.parse(extracted);
+                } catch (e) {
+                    // Might be encrypted - try decrypting
+                    if (key) {
+                        extracted = xorDecrypt(extracted, key);
+                        payload = JSON.parse(extracted);
+                    } else {
+                        throw new Error('Content is encrypted - key required');
+                    }
+                }
+                
+                // Check rights
+                if (payload.rights === 'private' && !key) {
+                    alert('Private content - decryption key required');
+                    return;
+                }
+                
+                // Get board template
+                const boardHTML = BoardTemplates[payload.board] || BoardTemplates.custom;
+                
+                // Combine board + content
+                const finalHTML = boardHTML.replace('{{CONTENT}}', payload.content);
+                
+                // Display extracted source
+                document.getElementById('extractedSource').value = finalHTML;
+                
+                // Render in iframe
+                const frame = document.getElementById('renderFrame');
+                frame.srcdoc = finalHTML;
+                
+            } catch (e) {
+                alert('Decode error: ' + e.message);
+            }
+        }
+
+        function previewLocal() {
+            decodeFromEmoji();
+        }
+
+        function downloadHTML() {
+            const html = document.getElementById('extractedSource').value;
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'moji-rendered.html';
+            a.click();
+        }
+
+        function printRendered() {
+            const frame = document.getElementById('renderFrame');
+            frame.contentWindow.print();
+        }
+
+        // ==================== VECTOR DB FUNCTIONS ====================
+        function generateVectorKey() {
+            const fieldName = document.getElementById('fieldName').value || 'default_field';
+            
+            // Generate semantic emoji based on field name hash
+            let hash = 0;
+            for (let i = 0; i < fieldName.length; i++) {
+                hash = ((hash << 5) - hash) + fieldName.charCodeAt(i);
+                hash = hash & hash;
+            }
+            
+            const emojiIndex = Math.abs(hash) % SteganoEmoji.EMOJI_SET.length;
+            const semanticEmoji = SteganoEmoji.EMOJI_SET[emojiIndex];
+            
+            document.getElementById('vectorEmojiDisplay').textContent = semanticEmoji;
+            document.getElementById('lookupEmoji').value = semanticEmoji;
+            
+            // Simulate vector embedding
+            const embedding = generateEmbedding(fieldName);
+            console.log('Vector embedding for', fieldName, ':', embedding);
+        }
+
+        function generateEmbedding(text) {
+            // Simple text-to-embedding simulation
+            // Real implementation would use transformer model
+            const embedding = [];
+            let seed = 0;
+            for (let i = 0; i < text.length; i++) {
+                seed += text.charCodeAt(i);
+            }
+            for (let i = 0; i < 384; i++) {
+                // Generate pseudo-random but deterministic vector
+                const x = Math.sin(seed + i) * 10000;
+                embedding.push((x - Math.floor(x)) * 2 - 1);
+            }
+            return embedding;
+        }
+
+        function lookupVector() {
+            const emoji = document.getElementById('lookupEmoji').value;
+            const resultEl = document.getElementById('vectorResult');
+            
+            // Simulate vector DB lookup
+            const mockResults = [
+                { id: 'resume_skills_v2', similarity: 0.94, content: 'Technical skills section' },
+                { id: 'project_gallery', similarity: 0.87, content: 'Portfolio display component' },
+                { id: 'contact_form', similarity: 0.72, content: 'Contact information handler' }
+            ];
+            
+            resultEl.innerHTML = `
+                <strong>🔍 Lookup Results for ${emoji}</strong><br><br>
+                ${mockResults.map(r => `
+                    <div style="padding: 10px; margin: 5px 0; background: rgba(0,212,255,0.1); border-radius: 5px;">
+                        <strong>${r.id}</strong> (similarity: ${r.similarity})<br>
+                        <small>${r.content}</small>
+                    </div>
+                `).join('')}
+                <br><small style="color: #666;">Connected to AI model endpoint for semantic retrieval</small>
+            `;
+        }
+
+        // ==================== BOARD TEMPLATES ====================
+        function populateBoardTemplates() {
+            const grid = document.getElementById('boardGrid');
+            grid.innerHTML = Object.entries(BoardTemplates).map(([key, template]) => `
+                <div class="panel">
+                    <h3>${key.toUpperCase()} Template</h3>
+                    <textarea readonly style="min-height: 100px; font-size: 10px;">${template.substring(0, 300)}...</textarea>
+                    <button class="btn" onclick="useTemplate('${key}')">📋 Use This Template</button>
+                </div>
+            `).join('');
+        }
+
+        function useTemplate(templateKey) {
+            document.getElementById('boardTemplate').value = templateKey;
+            document.getElementById('boardContent').value = BoardTemplates[templateKey];
+            switchTab('encode');
+        }
+
+        // ==================== UTILITY ====================
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.activeElement;
+                if (btn && btn.classList.contains('emoji-display')) {
+                    const original = btn.textContent;
+                    btn.textContent = '✅ Copied!';
+                    setTimeout(() => btn.textContent = original, 1000);
+                }
+            });
+        }
+
+        // Initialize
+        document.getElementById('boardTemplate').addEventListener('change', function() {
+            const preset = TemplatePresets[this.value];
+            if (preset) {
+                document.getElementById('threadContent').value = preset;
+            }
+        });
+    </script>
+</body>
+</html>

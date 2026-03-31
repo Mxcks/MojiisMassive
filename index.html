@@ -22,6 +22,7 @@
             margin-bottom: 10px;
             background: linear-gradient(90deg, #00d4ff, #7b2cbf);
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
         }
         .subtitle {
@@ -188,10 +189,17 @@
             <input type="text" id="cryptoKey" placeholder="Enter a password/key for encryption (leave blank for no encryption)" value="mysecret">
         </div>
 
+        <div class="panel">
+            <h3>🌐 Network Route (Optional - for shareable platform links)</h3>
+            <input type="text" id="routePath" placeholder="e.g., /room/abc123, #section-5, or https://yourplatform.com/p/xyz" value="">
+            <small style="color: #888; display: block; margin-top: 5px;">When someone decodes this, they'll be routed to this location in your platform</small>
+        </div>
+
         <div class="btn-group">
             <button class="btn" onclick="processAndEncode()">🔒 Encode & Compress</button>
             <button class="btn" onclick="decodeAndRestore()">🔓 Decode & Restore</button>
             <button class="btn" onclick="generateEmojiLink()">😀 Create Emoji Link</button>
+            <button class="btn" onclick="generatePlatformLink()">🔗 Create Platform Deep Link</button>
             <button class="btn" onclick="minifyOnly()">✂️ Minify Only</button>
         </div>
 
@@ -210,6 +218,12 @@
             <p><strong>3. Encryption:</strong> XOR-based chaotic encryption scrambles bytes using your key.</p>
             <p><strong>4. Encoding:</strong> Converts to Base2048 (emoji-compatible) or URL-safe Base64.</p>
             <p><strong>5. Emoji Link:</strong> Creates a short link prefix + encoded payload that looks like an emoji!</p>
+        </div>
+
+        <div class="panel hidden" id="routingInfo">
+            <h3>🎯 Extracted Routing Info</h3>
+            <div id="routeDisplay" style="background: rgba(0,212,255,0.1); padding: 15px; border-radius: 8px; margin-bottom: 10px;"></div>
+            <button class="btn" onclick="navigateToRoute()">🚀 Navigate to Location</button>
         </div>
 
         <div class="panel">
@@ -866,6 +880,186 @@
                 </div>
             `;
         }
+
+        // ==================== Routing & Deep Link Functions ====================
+        
+        // Current extracted route (stored for navigation)
+        let currentExtractedRoute = null;
+
+        function encodeWithRouting(html, route, key) {
+            // Create structured payload: {route, html, timestamp}
+            const payload = JSON.stringify({
+                r: route,  // route (shortened key)
+                h: html,   // html content (shortened key)
+                t: Date.now() // timestamp for cache-busting/validation
+            });
+            
+            // Process through normal pipeline
+            const compressed = LZString.compress(payload);
+            const encrypted = key ? XOREncryption.encrypt(compressed, key) : compressed;
+            const bytes = stringToBytes(encrypted);
+            return Base2048.encode(bytes);
+        }
+
+        function decodeWithRouting(encoded, key) {
+            // Decode from Base2048
+            const bytes = Base2048.decode(encoded);
+            const encrypted = bytesToString(bytes);
+            
+            // Decrypt (if key provided)
+            const compressed = key ? XOREncryption.decrypt(encrypted, key) : encrypted;
+            
+            // Decompress
+            const payloadStr = LZString.decompress(compressed);
+            
+            // Parse JSON payload
+            try {
+                const payload = JSON.parse(payloadStr);
+                return {
+                    route: payload.r || null,
+                    html: payload.h || payloadStr, // fallback to raw if no structure
+                    timestamp: payload.t || null
+                };
+            } catch (e) {
+                // Legacy fallback: treat entire thing as HTML
+                return { route: null, html: payloadStr, timestamp: null };
+            }
+        }
+
+        function generatePlatformLink() {
+            const input = document.getElementById('inputHtml').value;
+            const key = document.getElementById('cryptoKey').value;
+            const route = document.getElementById('routePath').value.trim();
+            
+            if (!input.trim()) {
+                alert('Please enter HTML first');
+                return;
+            }
+            if (!route) {
+                alert('Please enter a route path (e.g., /room/abc123)');
+                return;
+            }
+
+            // Minify HTML first
+            const minified = HTMLMinifier.minify(input);
+            
+            // Encode with routing metadata
+            const encoded = encodeWithRouting(minified, route, key);
+            
+            // Create shareable URL format: yourplatform.com/?d=<encoded>#<route>
+            const baseUrl = window.location.origin + window.location.pathname;
+            const shareableUrl = `${baseUrl}?d=${encodeURIComponent(encoded)}${route.startsWith('#') ? route : '#' + route}`;
+            
+            // Create emoji-shortened version for chat sharing
+            const emojiPrefix = '🎯'; // Target/destination emoji
+            const shortLink = `${emojiPrefix} ${route} 📦`;
+            
+            // Display
+            const output = document.getElementById('encodedOutput');
+            output.innerHTML = `
+                <div style="text-align: left;">
+                    <strong>🔗 Shareable URL:</strong><br>
+                    <code style="word-break: break-all; display: block; margin: 10px 0; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 5px;">${shareableUrl}</code>
+                    <button class="btn" onclick="copyToClipboard('${shareableUrl}')">Copy Full URL</button>
+                    <hr style="border-color: rgba(255,255,255,0.2); margin: 15px 0;">
+                    <strong>💬 Chat-friendly format:</strong><br>
+                    <span style="font-size: 24px; display: block; margin: 10px 0;">${shortLink}</span>
+                    <small>Paste the encoded payload after the emoji</small><br>
+                    <code style="word-break: break-all; display: block; margin: 10px 0; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 5px;">${encoded.substring(0, 60)}${encoded.length > 60 ? '...' : ''}</code>
+                    <button class="btn" onclick="copyToClipboard('${shortLink} ${encoded}')">Copy Chat Format</button>
+                </div>
+            `;
+            output.classList.remove('hidden');
+            
+            // Store encoded data for later
+            document.getElementById('emojiOutput').dataset.encoded = encoded;
+            
+            // Show stats
+            updateStats(input.length, minified.length, encoded.length, encoded.length);
+            
+            // Copy to clipboard
+            copyToClipboard(shareableUrl);
+        }
+
+        // Enhanced decode that shows routing info
+        function decodeAndRestore() {
+            const encoded = document.getElementById('decodeInput').value.trim();
+            const key = document.getElementById('cryptoKey').value;
+            
+            if (!encoded) {
+                alert('Please paste encoded text to decode');
+                return;
+            }
+
+            try {
+                // Use new routing-aware decode
+                const decoded = decodeWithRouting(encoded, key);
+                
+                // Store for navigation
+                currentExtractedRoute = decoded.route;
+                
+                // Display HTML
+                document.getElementById('outputHtml').value = decoded.html || 'Error: Could not decode.';
+                
+                // Show routing info panel if route exists
+                const routingPanel = document.getElementById('routingInfo');
+                const routeDisplay = document.getElementById('routeDisplay');
+                
+                if (decoded.route) {
+                    routeDisplay.innerHTML = `
+                        <strong>Destination:</strong> ${decoded.route}<br>
+                        <small>Timestamp: ${decoded.timestamp ? new Date(decoded.timestamp).toLocaleString() : 'N/A'}</small>
+                    `;
+                    routingPanel.classList.remove('hidden');
+                } else {
+                    routingPanel.classList.add('hidden');
+                }
+            } catch (e) {
+                document.getElementById('outputHtml').value = 'Error: ' + e.message;
+                document.getElementById('routingInfo').classList.add('hidden');
+            }
+        }
+
+        function navigateToRoute() {
+            if (!currentExtractedRoute) {
+                alert('No route extracted from payload');
+                return;
+            }
+            
+            // Handle different route formats
+            if (currentExtractedRoute.startsWith('http')) {
+                // External URL
+                window.open(currentExtractedRoute, '_blank');
+            } else if (currentExtractedRoute.startsWith('#')) {
+                // Hash anchor - scroll to element or update hash
+                window.location.hash = currentExtractedRoute;
+                const element = document.querySelector(currentExtractedRoute);
+                if (element) element.scrollIntoView({ behavior: 'smooth' });
+            } else if (currentExtractedRoute.startsWith('/')) {
+                // Internal path - navigate
+                window.location.href = currentExtractedRoute;
+            } else {
+                // Try as selector first, then as URL
+                const element = document.querySelector(currentExtractedRoute);
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    window.location.href = currentExtractedRoute;
+                }
+            }
+        }
+
+        // Auto-decode from URL params on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const encodedData = params.get('d');
+            
+            if (encodedData) {
+                document.getElementById('decodeInput').value = decodeURIComponent(encodedData);
+                // Auto-decode if key is provided or no encryption expected
+                decodeAndRestore();
+            }
+        });
 
         function copyToClipboard(text) {
             navigator.clipboard.writeText(text).then(() => {
