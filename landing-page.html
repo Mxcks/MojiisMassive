@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuctionOff by MojiCards — Steganographic Asset Trading</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+            color: #eaeaea;
+            min-height: 100vh;
+        }
+        .hero {
+            text-align: center;
+            padding: 80px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0,212,255,0.1) 0%, transparent 50%);
+            animation: pulse 4s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+        h1 {
+            font-size: 4rem;
+            background: linear-gradient(90deg, #00ff88, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+        .tagline {
+            font-size: 1.5rem;
+            color: #888;
+            margin-bottom: 40px;
+            position: relative;
+            z-index: 1;
+        }
+        .cta-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 1;
+        }
+        .btn {
+            padding: 16px 40px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #00ff88, #00d4ff);
+            color: #0a0a0f;
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 40px rgba(0,212,255,0.3);
+        }
+        .btn-secondary {
+            background: transparent;
+            color: #fff;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+        .btn-secondary:hover {
+            border-color: #00d4ff;
+            color: #00d4ff;
+        }
+        .features {
+            padding: 80px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .features h2 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 60px;
+            color: #fff;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+        }
+        .feature-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 40px;
+            transition: all 0.3s;
+        }
+        .feature-card:hover {
+            border-color: rgba(0,212,255,0.3);
+            transform: translateY(-5px);
+        }
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+        .feature-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #00d4ff;
+        }
+        .feature-card p {
+            color: #aaa;
+            line-height: 1.6;
+        }
+        .demo-section {
+            padding: 80px 20px;
+            text-align: center;
+            background: rgba(0,0,0,0.3);
+        }
+        .demo-container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 40px;
+            border: 1px solid rgba(0,212,255,0.2);
+        }
+        .emoji-demo {
+            font-size: 3rem;
+            margin: 20px 0;
+            letter-spacing: 10px;
+        }
+        .pricing {
+            padding: 80px 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .pricing h2 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 60px;
+        }
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
+        .price-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .price-card.featured {
+            border-color: #00d4ff;
+            background: rgba(0,212,255,0.05);
+            transform: scale(1.05);
+        }
+        .price-card h3 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+        .price {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #00ff88;
+            margin: 20px 0;
+        }
+        .price span {
+            font-size: 1rem;
+            color: #888;
+        }
+        .price-card ul {
+            list-style: none;
+            text-align: left;
+            margin: 30px 0;
+        }
+        .price-card li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: #ccc;
+        }
+        .price-card li::before {
+            content: '✓ ';
+            color: #00ff88;
+        }
+        footer {
+            text-align: center;
+            padding: 40px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #666;
+        }
+        @media (max-width: 768px) {
+            h1 { font-size: 2.5rem; }
+            .tagline { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+    <section class="hero">
+        <h1>🃏 AuctionOff</h1>
+        <p class="tagline">Steganographic asset trading in plain sight.<br>Hide value inside emojis. Trade it instantly.</p>
+        <div class="cta-group">
+            <a href="#pricing" class="btn btn-primary">Start Trading</a>
+            <a href="moji-platform.html" class="btn btn-secondary">Try Compiler</a>
+        </div>
+    </section>
+
+    <section class="features">
+        <h2>Why AuctionOff?</h2>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🔐</div>
+                <h3>Invisible Encryption</h3>
+                <p>Embed assets inside innocent-looking emoji sequences using steganographic encoding. Zero-width characters carry your payload undetected.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>Instant Transfers</h3>
+                <p>Send encrypted assets via SMS, Telegram, any text channel. No special apps required. The recipient just needs the key.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">💰</div>
+                <h3>Built-in Marketplace</h3>
+                <p>List, bid, and complete auctions with smart contract escrow. Automated fee collection. Transparent, trustless trading.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎨</div>
+                <h3>Template Economy</h3>
+                <p>Create board templates (resumes, portfolios, invoices) as tradeable IP. Earn royalties on every sale. Creator-first.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Value Oracle</h3>
+                <p>AI-powered fair market valuation. Consensus algorithm weighs content quality, encryption strength, and demand signals.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🌍</div>
+                <h3>Cross-Platform</h3>
+                <p>Works anywhere text works. Discord, WhatsApp, iMessage, Signal, email. No download. No installation. Pure text magic.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="demo-section">
+        <h2>See It In Action</h2>
+        <div class="demo-container">
+            <p style="color: #888; margin-bottom: 20px;">This innocent-looking emoji sequence...</p>
+            <div class="emoji-demo">👋 🎉 ✨ 🎨 🔥 💎 🚀</div>
+            <p style="color: #888; margin: 20px 0;">...contains a complete encrypted contract worth $2,500.</p>
+            <div style="background: rgba(0,0,0,0.3); padding: 20px; border-radius: 10px; font-family: monospace; font-size: 0.8rem; color: #00ff88; word-break: break-all;">
+                👋&#x200D;&#x200C;&#xFE0F;&#x2060;&#x200D;&#x200C;&#xFE0E;&#x2060;&#x200D; 🎉&#x200C;&#xFE0E;&#x2060;&#x200D;&#x200D;&#xFE0F;&#x200C;&#x2060;&#x200D;...
+            </div>
+        </div>
+    </section>
+
+    <section class="pricing" id="pricing">
+        <h2>Choose Your Tier</h2>
+        <div class="pricing-grid">
+            <div class="price-card">
+                <h3>Free</h3>
+                <div class="price">$0</div>
+                <ul>
+                    <li>3 boards</li>
+                    <li>Basic encryption</li>
+                    <li>SMS distribution</li>
+                    <li>Community support</li>
+                </ul>
+                <a href="#" class="btn btn-secondary" style="width: 100%;">Get Started</a>
+            </div>
+            <div class="price-card featured">
+                <h3>Pro</h3>
+                <div class="price">$29<span>/mo</span></div>
+                <ul>
+                    <li>Unlimited boards</li>
+                    <li>Military-grade encryption</li>
+                    <li>API access</li>
+                    <li>Analytics dashboard</li>
+                    <li>Priority support</li>
+                </ul>
+                <a href="#" class="btn btn-primary" style="width: 100%;">Go Pro</a>
+            </div>
+            <div class="price-card">
+                <h3>Enterprise</h3>
+                <div class="price">$299<span>/mo</span></div>
+                <ul>
+                    <li>Everything in Pro</li>
+                    <li>White-label license</li>
+                    <li>Dedicated infrastructure</li>
+                    <li>Custom integrations</li>
+                    <li>SLA guarantee</li>
+                </ul>
+                <a href="#" class="btn btn-secondary" style="width: 100%;">Contact Sales</a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>© 2026 MojiCards / AuctionOff. Built with 🔒 steganography.</p>
+        <p style="margin-top: 10px; font-size: 0.9rem;">Deployed autonomously by Loopix Council.</p>
+    </footer>
+</body>
+</html>
